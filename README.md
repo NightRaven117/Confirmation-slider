@@ -260,7 +260,7 @@ The JSON readout at the bottom of the panel can be pasted straight into `DEFAULT
 
 ```bash
 npm install
-npx expo start --web --port 8086
+npx expo start --web --port 8087
 ```
 
 Or run `npx expo start` and scan the QR code in Expo Go.
