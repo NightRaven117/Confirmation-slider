@@ -59,7 +59,7 @@ export default function ConfirmSheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         {/* Prototype-only: switch between the two slider designs to compare */}
         <View style={styles.switcher}>
-          {(['classic', 'prime'] as const).map((key) => {
+          {(['arrow', 'chevron'] as const).map((key) => {
             const on = variant === key;
             return (
               <Pressable
@@ -68,7 +68,7 @@ export default function ConfirmSheet({
                 style={[styles.switchOption, on && styles.switchOptionOn]}
               >
                 <Text style={[styles.switchText, on && styles.switchTextOn]}>
-                  {key === 'classic' ? 'A · Classic' : 'B · Prime'}
+                  {key === 'arrow' ? 'A · Arrow' : 'B · Chevron'}
                 </Text>
               </Pressable>
             );

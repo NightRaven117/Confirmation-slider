@@ -14,26 +14,17 @@ export const colors = {
   contentPrimary: '#353839',
   contentSecondary: '#7F8283',
   contentAccent: '#04B488',
+  contentOnAccentSubtle: '#00825C',
   contentPositive: '#04B488',
   contentNegative: '#ED5533',
   contentOnColour: '#FFFFFF',
   contentAlwaysLight: '#FFFFFF',
 
   backgroundAccent: '#04B488',
+  backgroundAccentSubtle: '#E9FAF3',
   backgroundNegative: '#ED5533',
 
   borderPrimary: '#E7E8E9',
-} as const;
-
-/**
- * MF Prime tokens used by the Prime slider variant (Figma 💎 MF Prime,
- * node 29852:25517): background++/backgroundaccent, background++/
- * backgroundaccentsubtle, contenton/contentonaccentsubtle.
- */
-export const primeColors = {
-  backgroundAccent: '#5669FF',
-  backgroundAccentSubtle: '#F2F5FF',
-  contentOnAccentSubtle: '#4452D6',
 } as const;
 
 /**

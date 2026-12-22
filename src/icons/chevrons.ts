@@ -1,8 +1,8 @@
-// Prime slider thumb icon (pixelarticons:arrows-horizontal), verbatim from
-// Figma 💎 MF Prime, node 29852:25517. Source file: assets/prime-arrows-horizontal.svg.
+// Chevron slider thumb icon (pixelarticons:arrows-horizontal), verbatim from
+// Figma file khPIqiGeoBHuRGmg79oNvl, node 29852:25517. Source file: assets/arrows-horizontal.svg.
 // Kept as a string because the project renders SVGs with react-native-svg SvgXml.
 
-export const primeArrows = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+export const chevronArrows = `<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="pixelarticons:arrows-horizontal">
 <g id="Vector">
 <path d="M18.5 10.5003V8.16699H20.8333V10.5003H18.5ZM20.8333 17.5003V15.167H23.1667V12.8337H20.8333V10.5003H23.1667V12.8337H25.5V15.167H23.1667V17.5003H20.8333ZM20.8333 17.5003V19.8337H18.5V17.5003H20.8333Z" fill="url(#paint0_linear_0_40)"/>

@@ -18,7 +18,7 @@ export default function App() {
   const [stage, setStage] = React.useState<Stage>('entry');
   const [sheetVisible, setSheetVisible] = React.useState(false);
   const [config, setConfig] = React.useState<AnimConfig>(DEFAULT_CONFIG);
-  const [variant, setVariant] = React.useState<SliderVariant>('classic');
+  const [variant, setVariant] = React.useState<SliderVariant>('arrow');
 
   const { width } = useWindowDimensions();
   // Only show the tuning panel when there's horizontal room beside the frame.

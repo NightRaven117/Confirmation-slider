@@ -12,32 +12,34 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
-import { colors, primeColors, radius, type } from '../theme';
+import { colors, radius, type } from '../theme';
 import { HugeIcon } from './icons';
-import { primeArrows } from '../icons/prime';
+import { chevronArrows } from '../icons/chevrons';
 import { AnimConfig, DEFAULT_CONFIG, makeEasing } from '../animConfig';
 
 const TRACK_HEIGHT = 48; // matches the 48px primary CTA (Proceed / Done)
 
-export type SliderVariant = 'classic' | 'prime';
+export type SliderVariant = 'arrow' | 'chevron';
 
-// The two designs being compared. Behaviour is identical; only the look differs.
-//  - classic: Figma Rishabh's Playground 3228-51727 (green, 48px thumb, arrow → tick morph)
-//  - prime:   Figma 💎 MF Prime 29852:25517 (indigo, 64px thumb, ››› → tick cross-fade)
+// Two candidate designs for the one slider used across Classic and Prime.
+// Behaviour is identical; only the look differs. Both use the green accent.
+//  - arrow:   Figma Rishabh's Playground 3228-51727 (48px thumb, grey track, arrow → tick morph)
+//  - chevron: Figma khPIqiGeoBHuRGmg79oNvl 29852:25517, recoloured green
+//             (64px thumb, accent-subtle track, ››› → tick cross-fade)
 const VARIANTS = {
-  classic: {
+  arrow: {
     thumbWidth: 48,
     track: colors.backgroundSlideTrack,
     fill: colors.backgroundAccent,
     thumb: colors.backgroundAccent,
     label: { ...type.bodyBaseHeavy, color: colors.contentPrimary },
   },
-  prime: {
+  chevron: {
     thumbWidth: 64,
-    track: primeColors.backgroundAccentSubtle,
-    fill: primeColors.backgroundAccent,
-    thumb: primeColors.backgroundAccent,
-    label: { ...type.bodyLargeHeavy, color: primeColors.contentOnAccentSubtle },
+    track: colors.backgroundAccentSubtle,
+    fill: colors.backgroundAccent,
+    thumb: colors.backgroundAccent,
+    label: { ...type.bodyLargeHeavy, color: colors.contentOnAccentSubtle },
   },
 } as const;
 // Releasing anywhere past 80% of travel completes it — the user doesn't need
@@ -100,8 +102,8 @@ function morphAt(p: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** Prime thumb icon: the ››› cross-fades into a tick over the morph window. */
-function PrimeIcon({ x, range }: { x: { value: number }; range: number }) {
+/** Chevron thumb icon: the ››› cross-fades into a tick over the morph window. */
+function ChevronIcon({ x, range }: { x: { value: number }; range: number }) {
   const arrowsStyle = useAnimatedStyle(() => {
     const m = morphAt(Math.abs(x.value) / range);
     return { opacity: 1 - m, transform: [{ scale: 1 - 0.2 * m }] };
@@ -113,7 +115,7 @@ function PrimeIcon({ x, range }: { x: { value: number }; range: number }) {
   return (
     <View style={styles.icon}>
       <Animated.View style={[StyleSheet.absoluteFill, arrowsStyle]}>
-        <SvgXml xml={primeArrows} width={ICON} height={ICON} />
+        <SvgXml xml={chevronArrows} width={ICON} height={ICON} />
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, tickStyle]}>
         <HugeIcon name="tick" size={ICON} color={colors.contentOnColour} />
@@ -148,7 +150,7 @@ export default function SlideToConfirm({
   label = 'Slide to redeem',
   onComplete,
   config = DEFAULT_CONFIG,
-  variant = 'classic',
+  variant = 'arrow',
 }: Props) {
   const v = VARIANTS[variant];
   const THUMB = v.thumbWidth;
@@ -258,8 +260,8 @@ export default function SlideToConfirm({
             style={[styles.thumb, { width: THUMB, backgroundColor: v.thumb }, thumbStyle]}
           >
             <View style={styles.iconLayer}>
-              {variant === 'prime' ? (
-                <PrimeIcon x={x} range={range} />
+              {variant === 'chevron' ? (
+                <ChevronIcon x={x} range={range} />
               ) : (
                 <View style={styles.icon}>
                   {[0, 1, 2, 3].map((i) => (
