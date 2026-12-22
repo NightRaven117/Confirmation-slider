@@ -10,7 +10,10 @@ A usability prototype for the slide-to-confirm control on the mutual fund redeem
 
 **Fix.**
 - Tapping the slider makes the thumb jump forward a little and spring back. This shows that it moves sideways and has to be dragged.
-- While dragging, the arrow turns into a tick.
+- Reaching **80%** of the track completes it. The user doesn't have to reach the end or lift their finger.
+- The arrow stays as it is for most of the drag, then morphs into a tick just before completion. The finished tick signals that it's done.
+
+Both changes follow "Healthy friction in UX" (Swiggy Design, 2023), which found that users stop short of the end of a slider. Swiggy completes at 70% and turns the chevron into a checkmark at that point; we use 80%.
 
 This file is the full spec: dimensions, colours, motion, timings and easing.
 The numbers come from the code: `src/components/SlideToConfirm.tsx`, `src/animConfig.ts` and `src/theme.ts`.
@@ -37,7 +40,7 @@ Layers, bottom to top:
 3. **Fill:** green, anchored left. Its right edge stays tucked under the thumb, and it covers the label as it grows.
 4. **Gesture surface:** spans the whole track, so a tap or drag anywhere on the track counts.
 5. **Thumb:** green square that moves with `translateX`.
-6. **Icons:** an arrow and a tick, stacked in the thumb. They cross-fade and rotate.
+6. **Icon:** one arrow drawn as 4 round-capped strokes, which morphs into a tick (section 4.2).
 
 ## 2. Dimensions
 
@@ -51,7 +54,9 @@ Layers, bottom to top:
 | Icon | 28 × 28 | 10px inset from the thumb's edges |
 | Fill width | thumb position + 48 | Always at least the thumb's width |
 | Thumb travel (`maxX`) | 280px | Track width minus thumb width |
-| Complete threshold | 82% of travel, about 230px | `COMPLETE_RATIO = 0.82` |
+| Morph starts | 70% of travel, 196px | `MORPH_START = 0.7` |
+| Complete threshold | 80% of travel, 224px | `COMPLETE_RATIO = 0.8`; completes on reaching it |
+| Icon stroke | 1.75px (1.5 in the 24-unit box) | Round caps and joins |
 | Tap nudge | 28px | 10% of travel |
 
 The track width comes from layout at runtime, so the travel and threshold follow it if the frame changes.
@@ -65,8 +70,8 @@ The track width comes from layout at runtime, so the travel and threshold follow
 | Icons | `contentOnColour` | `#FFFFFF` |
 | Label | `contentPrimary`, `bodyBaseHeavy` | `#353839`, 14 / 20, weight 500 |
 | Label text | | "Slide to redeem" |
-| Arrow icon | Groww Visual Library | `arrow-right-02` (hugeicons) |
-| Tick icon | Groww Visual Library | `tick-02` (hugeicons) |
+| Arrow shape | Groww Visual Library | `arrow-right-02` (hugeicons), redrawn from its stroke centre lines |
+| Tick shape | Groww Visual Library | `tick-02` (hugeicons), redrawn the same way |
 
 The fonts are system sans as a stand-in for GrowwSans; the brand fonts aren't bundled.
 
@@ -80,7 +85,7 @@ All motion runs off one value: **`x`**, the thumb's offset from the start, in px
 ### 4.1 Drag
 
 - The thumb follows the finger 1:1. It is clamped to 0–280px, with no rubber-banding at either end.
-- Release is decided by **position only**; flick speed is ignored.
+- Completion is decided by **position only**; flick speed is ignored. Reaching 80% completes it mid-drag, before the finger lifts.
 - The pan uses `react-native-gesture-handler` defaults, with no custom activation offset.
 
 ### 4.2 What changes as `p` goes from 0 to 1
@@ -88,16 +93,25 @@ All motion runs off one value: **`x`**, the thumb's offset from the start, in px
 | Element | Property | `p` range | Thumb px | Value | Curve |
 |---|---|---|---|---|---|
 | Label | opacity | 0 → 0.30 | 0 → 84 | 1 → 0 | linear |
-| Arrow | opacity | 0 → 0.60 | 0 → 168 | 1 → 0 | linear |
-| Arrow | rotation | 0 → 0.60 | 0 → 168 | 0° → 90° clockwise | linear |
-| Tick | opacity | 0.35 → 0.85 | 98 → 238 | 0 → 1 | linear |
-| Tick | rotation | 0.35 → 1.00 | 98 → 280 | −45° → 0° (clockwise into place) | linear |
+| Icon | shape | 0 → 0.70 | 0 → 196 | arrow, unchanged | — |
+| Icon | shape | 0.70 → 0.80 | 196 → 224 | arrow → tick morph | smoothstep (ease-in-out) |
+| Icon | shape | 0.80 → 1.00 | 224 → 280 | tick | — |
 | Fill | width | 0 → 1 | 0 → 280 | 48 → 328 | linear |
 
 All of these are clamped outside their range.
-Between 98 and 168px the arrow and tick overlap. The arrow keeps turning clockwise as it leaves and the tick turns in after it, so the swap reads as one continuous clockwise turn.
 
-### 4.3 Release before the threshold (under about 230px)
+**The arrow-to-tick morph.** The icon is 4 strokes in a 24 × 24 box. They're the stroke centre lines of the library icons, so the start and end look exactly like `arrow-right-02` and `tick-02`. With morph progress `m` from 0 to 1:
+
+| Stroke | Arrow (`m` = 0) | Tick (`m` = 1) | In between |
+|---|---|---|---|
+| Shaft, 3 points | (5, 12) → (8.75, 12) → (19, 12) | (4.25, 13.5) → (8.75, 18) → (19.75, 6) | Each point moves in a straight line, so the shaft bends into the tick's V |
+| Head, 2 arms | Chevron (13, 6) → (19, 12) → (13, 18) | Shrinks to nothing at (19.75, 6) | Stays on the shaft's tip, turns with the shaft's last segment, and its arms shrink from 6 to 0 |
+
+So mid-morph it still reads as an arrow, its head riding up and shrinking into the end of the tick's long arm.
+The morph is position-driven: dragging back un-morphs it, and the tick is fully formed at the moment the slider completes.
+Each stroke is a rounded bar positioned and rotated by animated styles, because animated SVG path data doesn't update on web.
+
+### 4.3 Release before the threshold (under 224px)
 
 The thumb returns to 0.
 
@@ -107,11 +121,13 @@ The thumb returns to 0.
 | Easing | **cubic ease-out**: fast at first, then slows into rest |
 | Spring | none |
 
-The arrow, label and fill play backwards with the thumb, because they all follow `p`.
+The label and fill play backwards with the thumb, because they follow `p`. A partly morphed icon un-morphs back to the arrow on the way.
 
-### 4.4 Release past the threshold (about 230px or more)
+### 4.4 Reaching the threshold (224px)
 
-1. The slider locks. Further taps and drags are ignored.
+This happens while the finger is still down.
+
+1. The slider locks. Further taps and drags are ignored, including the rest of the current drag.
 2. The thumb snaps to the end (280px) over **160ms** with **quad ease-out**.
 3. When the snap finishes, `onComplete` fires:
    - the sheet slides down over **220ms**;
@@ -161,9 +177,8 @@ This is the usability fix. A tap anywhere on the track counts.
 
 **At the 28px peak** (`p = 0.10`), the jump gives a preview of the drag:
 - the label fades to about 67%;
-- the arrow fades to about 83% and turns about 15° clockwise;
 - the fill shows 28px of green beside the thumb;
-- the tick is still hidden (it starts at `p = 0.35`).
+- the arrow doesn't change; the morph only starts at `p = 0.70`.
 
 **Tuning the feel**
 - **Damping:** higher means fewer, smaller bounces. Around 32 (ζ about 1) removes the bounce.
@@ -223,7 +238,8 @@ Entrance animations, staggered:
 ```
 
 Hard-coded in `SlideToConfirm.tsx`, outside the tuning panel:
-- `TRACK_HEIGHT = 48`, `THUMB = 48`, `COMPLETE_RATIO = 0.82`
+- `TRACK_HEIGHT = 48`, `THUMB = 48`, `COMPLETE_RATIO = 0.8`, `MORPH_START = 0.7`
+- the morph geometry: `SHAFT_FROM`, `SHAFT_TO`, `HEAD_ARM = 6`
 - tap `maxDuration` 250ms
 - all the `p` ranges in section 4.2
 
@@ -249,10 +265,10 @@ The JSON readout at the bottom of the panel can be pasted straight into `DEFAULT
 
 ## 8. Known gaps
 
-- **Haptics:** `expo-haptics` is installed but not wired up. Good candidates are the tap jump, crossing the threshold, and completion.
+- **Haptics:** `expo-haptics` is installed but not wired up. Swiggy fires a subtle haptic as the icon becomes a checkmark; here that would be on reaching 80%. The tap jump is another candidate.
 - **Accessibility:** there's no screen-reader action or button fallback yet. A VoiceOver or TalkBack user can't drag, so the slider needs an accessibility action that confirms.
 - **Label vs Figma:** the label fades out as you drag. Figma's end frame shows the label in white on the green fill instead.
-- **Web testing:** simulated browser clicks don't drive these gestures. Test with a real mouse or touch, or on a device.
+- **Web testing:** simulated browser drags only move the thumb about half the distance, so the morph and the 80% completion can't be checked with them. Test with a real mouse or touch, or on a device.
 
 ---
 

@@ -12,12 +12,83 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { colors, radius, type } from '../theme';
-import { HugeIcon } from './icons';
 import { AnimConfig, DEFAULT_CONFIG, makeEasing } from '../animConfig';
 
 const TRACK_HEIGHT = 48; // matches the 48px primary CTA (Proceed / Done)
 const THUMB = 48;
-const COMPLETE_RATIO = 0.82; // fraction of travel that locks it in
+// Reaching 80% of travel completes it — the user doesn't need to reach the
+// end or lift their finger (people tend to stop short of the end; see
+// "Healthy friction in UX", Swiggy Design).
+const COMPLETE_RATIO = 0.8;
+// The arrow stays as is until 70% of travel, then morphs into the tick,
+// finishing exactly at the completion point.
+const MORPH_START = 0.7;
+
+// Arrow → tick morph, in a 24×24 box. Points are the stroke centre lines of
+// the library's arrow-right-02 and tick-02 glyphs (1.5px round strokes), so
+// the end states look exactly like those icons.
+//  - Shaft: a straight line through 3 points that bends into the tick's V.
+//  - Head: the chevron rides the shaft's tip, turning with the shaft's last
+//    segment and shrinking away as the tip becomes the end of the tick's long
+//    arm. So mid-morph it still reads as an arrow, never a bent one.
+// Each stroke is drawn as a rounded bar positioned with animated styles
+// (animated SVG path props don't update on web).
+const SHAFT_FROM = [5, 12, 8.75, 12, 19, 12];
+const SHAFT_TO = [4.25, 13.5, 8.75, 18, 19.75, 6];
+const HEAD_ARM = 6; // chevron arms reach 6 back and 6 out from the tip
+const ICON = 28; // px the 24-unit box is drawn at
+const UNIT = ICON / 24;
+const STROKE = 1.5 * UNIT;
+
+function lerp(a: number, b: number, t: number) {
+  'worklet';
+  return a + (b - a) * t;
+}
+
+/** The 4 strokes at morph t, each [x1, y1, x2, y2] in 24-unit space. */
+function strokesAt(t: number) {
+  'worklet';
+  const p = SHAFT_FROM.map((v, i) => lerp(v, SHAFT_TO[i], t));
+  const tx = p[4];
+  const ty = p[5];
+  const a = Math.atan2(ty - p[3], tx - p[2]); // direction of the last segment
+  const k = HEAD_ARM * (1 - t);
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  // Chevron offsets (-k, -k) and (-k, +k), rotated to the segment direction.
+  const ax = tx - k * cos + k * sin;
+  const ay = ty - k * sin - k * cos;
+  const bx = tx - k * cos - k * sin;
+  const by = ty - k * sin + k * cos;
+  return [
+    [p[0], p[1], p[2], p[3]],
+    [p[2], p[3], tx, ty],
+    [ax, ay, tx, ty],
+    [bx, by, tx, ty],
+  ];
+}
+
+// 0 → arrow, 1 → tick. Smoothstep so the morph eases in and out.
+function morphAt(p: number) {
+  'worklet';
+  const t = Math.min(Math.max((p - MORPH_START) / (COMPLETE_RATIO - MORPH_START), 0), 1);
+  return t * t * (3 - 2 * t);
+}
+
+/** One round-capped stroke of the icon, following the slide position. */
+function Stroke({ index, x, range }: { index: number; x: { value: number }; range: number }) {
+  const style = useAnimatedStyle(() => {
+    const [x1, y1, x2, y2] = strokesAt(morphAt(Math.abs(x.value) / range))[index];
+    const len = Math.hypot(x2 - x1, y2 - y1) * UNIT + STROKE; // + caps
+    return {
+      width: len,
+      left: ((x1 + x2) / 2) * UNIT - len / 2,
+      top: ((y1 + y2) / 2) * UNIT - STROKE / 2,
+      transform: [{ rotate: `${Math.atan2(y2 - y1, x2 - x1)}rad` }],
+    };
+  });
+  return <Animated.View style={[styles.stroke, style]} />;
+}
 
 type Props = {
   label?: string;
@@ -43,37 +114,41 @@ export default function SlideToConfirm({
 
   const finish = () => onComplete();
 
+  // Lock in and snap the thumb to the end, then hand off.
+  const complete = () => {
+    'worklet';
+    done.value = 1;
+    x.value = withTiming(
+      maxX,
+      {
+        duration: config.completeDuration,
+        easing: makeEasing(config.completeEase.family, config.completeEase.dir),
+      },
+      (isDone) => {
+        if (isDone) runOnJS(finish)();
+      },
+    );
+  };
+
   const pan = Gesture.Pan()
     .onChange((e) => {
       if (done.value === 1) return;
       x.value = Math.min(Math.max(x.value + e.changeX, 0), maxX);
+      if (maxX > 0 && x.value >= maxX * COMPLETE_RATIO) complete();
     })
     .onEnd(() => {
       if (done.value === 1) return;
-      if (maxX > 0 && x.value >= maxX * COMPLETE_RATIO) {
-        done.value = 1;
-        x.value = withTiming(
-          maxX,
-          {
-            duration: config.completeDuration,
-            easing: makeEasing(config.completeEase.family, config.completeEase.dir),
-          },
-          (isDone) => {
-            if (isDone) runOnJS(finish)();
-          },
-        );
-      } else {
-        // Organic return: quick at first, decelerating into rest. No spring.
-        x.value = withTiming(0, {
-          duration: config.returnDuration,
-          easing: makeEasing(config.returnEase.family, config.returnEase.dir),
-        });
-      }
+      // Released short of the threshold: organic return, quick at first,
+      // decelerating into rest. No spring.
+      x.value = withTiming(0, {
+        duration: config.returnDuration,
+        easing: makeEasing(config.returnEase.family, config.returnEase.dir),
+      });
     });
 
   // Tap (no drag) → thumb jumps forward, then springs back to rest, showing
   // the user it moves sideways and has to be dragged. The spring overshoots
-  // past 0; `pos` below mirrors that so the thumb rebounds off the start edge
+  // past 0; rendering at |x| mirrors that so the thumb rebounds off the start edge
   // instead of leaving the track.
   const tap = Gesture.Tap().maxDuration(250).onEnd(() => {
     if (done.value === 1) return;
@@ -107,24 +182,6 @@ export default function SlideToConfirm({
     opacity: interpolate(Math.abs(x.value) / range, [0, 0.3], [1, 0], Extrapolation.CLAMP),
   }));
 
-  // Arrow spins clockwise as it fades, then the tick rotates in to settle —
-  // a continuous clockwise hand-off from arrow to tick.
-  const arrowStyle = useAnimatedStyle(() => {
-    const p = Math.abs(x.value) / range;
-    return {
-      opacity: interpolate(p, [0, 0.6], [1, 0], Extrapolation.CLAMP),
-      transform: [{ rotate: `${interpolate(p, [0, 0.6], [0, 90], Extrapolation.CLAMP)}deg` }],
-    };
-  });
-  const tickStyle = useAnimatedStyle(() => {
-    const p = Math.abs(x.value) / range;
-    // Starts fading in before the arrow is gone, so the two overlap mid-slide.
-    return {
-      opacity: interpolate(p, [0.35, 0.85], [0, 1], Extrapolation.CLAMP),
-      transform: [{ rotate: `${interpolate(p, [0.35, 1], [-45, 0], Extrapolation.CLAMP)}deg` }],
-    };
-  });
-
   return (
     <View style={styles.track} onLayout={onLayout}>
       {/* Centered label — fades with slide position, never moves */}
@@ -141,12 +198,13 @@ export default function SlideToConfirm({
       <GestureDetector gesture={gesture}>
         <Animated.View style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.thumb, thumbStyle]}>
-            <Animated.View style={[styles.iconLayer, arrowStyle]}>
-              <HugeIcon name="arrowRight" size={28} color={colors.contentOnColour} />
-            </Animated.View>
-            <Animated.View style={[styles.iconLayer, tickStyle]}>
-              <HugeIcon name="tick" size={28} color={colors.contentOnColour} />
-            </Animated.View>
+            <View style={styles.iconLayer}>
+              <View style={styles.icon}>
+                {[0, 1, 2, 3].map((i) => (
+                  <Stroke key={i} index={i} x={x} range={range} />
+                ))}
+              </View>
+            </View>
           </Animated.View>
         </Animated.View>
       </GestureDetector>
@@ -192,6 +250,13 @@ const styles = StyleSheet.create({
     height: THUMB,
     borderRadius: radius.sm,
     backgroundColor: colors.backgroundAccent,
+  },
+  icon: { width: ICON, height: ICON },
+  stroke: {
+    position: 'absolute',
+    height: STROKE,
+    borderRadius: STROKE / 2,
+    backgroundColor: colors.contentOnColour,
   },
   iconLayer: {
     position: 'absolute',
