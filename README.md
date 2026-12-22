@@ -10,10 +10,10 @@ A usability prototype for the slide-to-confirm control on the mutual fund redeem
 
 **Fix.**
 - Tapping the slider makes the thumb jump forward a little and spring back. This shows that it moves sideways and has to be dragged.
-- Reaching **80%** of the track completes it. The user doesn't have to reach the end or lift their finger.
+- Releasing anywhere past **80%** of the track completes it, so the user doesn't have to reach the end. While the finger is down, the thumb goes exactly where they drag it; nothing completes until they lift.
 - The arrow stays as it is for most of the drag, then morphs into a tick just before completion. The finished tick signals that it's done.
 
-Both changes follow "Healthy friction in UX" (Swiggy Design, 2023), which found that users stop short of the end of a slider. Swiggy completes at 70% and turns the chevron into a checkmark at that point; we use 80%.
+Both changes follow "Healthy friction in UX" (Swiggy Design, 2023), which found that users stop short of the end of a slider. Swiggy completes at 70% and turns the chevron into a checkmark at that point; we use 80%, applied on release.
 
 This file is the full spec: dimensions, colours, motion, timings and easing.
 The numbers come from the code: `src/components/SlideToConfirm.tsx`, `src/animConfig.ts` and `src/theme.ts`.
@@ -55,7 +55,7 @@ Layers, bottom to top:
 | Fill width | thumb position + 48 | Always at least the thumb's width |
 | Thumb travel (`maxX`) | 280px | Track width minus thumb width |
 | Morph starts | 70% of travel, 196px | `MORPH_START = 0.7` |
-| Complete threshold | 80% of travel, 224px | `COMPLETE_RATIO = 0.8`; completes on reaching it |
+| Complete threshold | 80% of travel, 224px | `COMPLETE_RATIO = 0.8`; checked when the finger lifts |
 | Icon stroke | 1.75px (1.5 in the 24-unit box) | Round caps and joins |
 | Tap nudge | 28px | 10% of travel |
 
@@ -85,7 +85,8 @@ All motion runs off one value: **`x`**, the thumb's offset from the start, in px
 ### 4.1 Drag
 
 - The thumb follows the finger 1:1. It is clamped to 0–280px, with no rubber-banding at either end.
-- Completion is decided by **position only**; flick speed is ignored. Reaching 80% completes it mid-drag, before the finger lifts.
+- Nothing happens until the finger lifts. The user can drag to any point, including past 80% and back, and the thumb stays under their finger.
+- On release, **position only** decides the outcome; flick speed is ignored.
 - The pan uses `react-native-gesture-handler` defaults, with no custom activation offset.
 
 ### 4.2 What changes as `p` goes from 0 to 1
@@ -108,7 +109,7 @@ All of these are clamped outside their range.
 | Head, 2 arms | Chevron (13, 6) → (19, 12) → (13, 18) | Shrinks to nothing at (19.75, 6) | Stays on the shaft's tip, turns with the shaft's last segment, and its arms shrink from 6 to 0 |
 
 So mid-morph it still reads as an arrow, its head riding up and shrinking into the end of the tick's long arm.
-The morph is position-driven: dragging back un-morphs it, and the tick is fully formed at the moment the slider completes.
+The morph is position-driven: dragging back un-morphs it. The tick is fully formed at 80%, so it shows that letting go now will confirm.
 Each stroke is a rounded bar positioned and rotated by animated styles, because animated SVG path data doesn't update on web.
 
 ### 4.3 Release before the threshold (under 224px)
@@ -123,12 +124,10 @@ The thumb returns to 0.
 
 The label and fill play backwards with the thumb, because they follow `p`. A partly morphed icon un-morphs back to the arrow on the way.
 
-### 4.4 Reaching the threshold (224px)
+### 4.4 Release at or past the threshold (224px or more)
 
-This happens while the finger is still down.
-
-1. The slider locks. Further taps and drags are ignored, including the rest of the current drag.
-2. The thumb snaps to the end (280px) over **160ms** with **quad ease-out**.
+1. The slider locks. Further taps and drags are ignored.
+2. From wherever it was released, the thumb snaps to the end (280px) over **160ms** with **quad ease-out**.
 3. When the snap finishes, `onComplete` fires:
    - the sheet slides down over **220ms**;
    - the success screen is already mounted underneath, so it's revealed as the sheet leaves.

@@ -16,9 +16,10 @@ import { AnimConfig, DEFAULT_CONFIG, makeEasing } from '../animConfig';
 
 const TRACK_HEIGHT = 48; // matches the 48px primary CTA (Proceed / Done)
 const THUMB = 48;
-// Reaching 80% of travel completes it — the user doesn't need to reach the
-// end or lift their finger (people tend to stop short of the end; see
-// "Healthy friction in UX", Swiggy Design).
+// Releasing anywhere past 80% of travel completes it — the user doesn't need
+// to reach the end (people tend to stop short of it; see "Healthy friction in
+// UX", Swiggy Design). While the finger is down the thumb goes wherever the
+// user drags it; nothing happens until they lift.
 const COMPLETE_RATIO = 0.8;
 // The arrow stays as is until 70% of travel, then morphs into the tick,
 // finishing exactly at the completion point.
@@ -134,10 +135,13 @@ export default function SlideToConfirm({
     .onChange((e) => {
       if (done.value === 1) return;
       x.value = Math.min(Math.max(x.value + e.changeX, 0), maxX);
-      if (maxX > 0 && x.value >= maxX * COMPLETE_RATIO) complete();
     })
     .onEnd(() => {
       if (done.value === 1) return;
+      if (maxX > 0 && x.value >= maxX * COMPLETE_RATIO) {
+        complete();
+        return;
+      }
       // Released short of the threshold: organic return, quick at first,
       // decelerating into rest. No spring.
       x.value = withTiming(0, {
