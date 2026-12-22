@@ -15,6 +15,8 @@ A usability prototype for the slide-to-confirm control on the mutual fund redeem
 
 Both changes follow "Healthy friction in UX" (Swiggy Design, 2023), which found that users stop short of the end of a slider. Swiggy completes at 70% and turns the chevron into a checkmark at that point; we use 80%, applied on release.
 
+**Two designs to compare.** Open the confirm sheet and use the **A · Classic / B · Prime** switch on the dimmed area above it. It works on web and in Expo Go. Both variants behave identically: tap spring, release past 80%, and the icon turning into a tick between 70% and 80%. Only the look differs. Variant B is specified in section 3b; everything else applies to both.
+
 This file is the full spec: dimensions, colours, motion, timings and easing.
 The numbers come from the code: `src/components/SlideToConfirm.tsx`, `src/animConfig.ts` and `src/theme.ts`.
 To change one, edit `DEFAULT_CONFIG` in `animConfig.ts` or the constants at the top of `SlideToConfirm.tsx`, then update this file.
@@ -74,6 +76,28 @@ The track width comes from layout at runtime, so the travel and threshold follow
 | Tick shape | Groww Visual Library | `tick-02` (hugeicons), redrawn the same way |
 
 The fonts are system sans as a stand-in for GrowwSans; the brand fonts aren't bundled.
+
+## 3b. Variant B: Prime
+
+From Figma 💎 MF Prime, file `khPIqiGeoBHuRGmg79oNvl`, node `29852:25517`.
+
+| Part | Value | Token |
+|---|---|---|
+| Track | 328 × 48, radius 8, `#F2F5FF` | `background++/backgroundaccentsubtle` |
+| Thumb | **64** × 48, radius 8, `#5669FF` | `background++/backgroundaccent` |
+| Fill | `#5669FF` (not in Figma; matches the thumb) | |
+| Icon | 28 × 28, centred: three gradient pixel chevrons (›››) | `pixelarticons:arrows-horizontal`, `assets/prime-arrows-horizontal.svg` |
+| Label | 16 / 24, weight 500, `#4452D6`, centred on the track | `body-large-heavy`, `contenton/contentonaccentsubtle` |
+
+Because the thumb is wider, the travel is **264px**. So the tick starts forming at 185px (70%), and release completes from **211px** (80%).
+
+**Icon change.** Pixel chevrons can't bend into a tick the way variant A's arrow does. Over the same 70% → 80% window (smoothstep), the ››› fades out and shrinks to 80%, while the white `tick-02` fades in, growing from 80% to 100%.
+
+**Not from Figma** (filled in for the prototype):
+- the drag fill colour;
+- the ››› → tick transition;
+- the label copy: it stays "Slide to redeem" because this is the redeem flow (Figma says "Slide to upgrade");
+- the sheet behind it: it stays light, while Figma shows a dark one.
 
 ---
 

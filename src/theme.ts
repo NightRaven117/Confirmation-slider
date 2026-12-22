@@ -26,6 +26,17 @@ export const colors = {
 } as const;
 
 /**
+ * MF Prime tokens used by the Prime slider variant (Figma 💎 MF Prime,
+ * node 29852:25517): background++/backgroundaccent, background++/
+ * backgroundaccentsubtle, contenton/contentonaccentsubtle.
+ */
+export const primeColors = {
+  backgroundAccent: '#5669FF',
+  backgroundAccentSubtle: '#F2F5FF',
+  contentOnAccentSubtle: '#4452D6',
+} as const;
+
+/**
  * Typography tokens. GrowwSans → system sans for body; Sohne → system for
  * display/headings (approximated with weight 600/700 since the brand fonts
  * are not bundled). Sizes/line-heights match the Mint scale exactly.

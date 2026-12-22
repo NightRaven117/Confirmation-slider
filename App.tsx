@@ -8,6 +8,7 @@ import ConfirmSheet from './src/components/ConfirmSheet';
 import SuccessScreen from './src/components/SuccessScreen';
 import Controls from './src/components/Controls';
 import { AnimConfig, DEFAULT_CONFIG } from './src/animConfig';
+import { SliderVariant } from './src/components/SlideToConfirm';
 
 type Stage = 'entry' | 'success';
 
@@ -17,6 +18,7 @@ export default function App() {
   const [stage, setStage] = React.useState<Stage>('entry');
   const [sheetVisible, setSheetVisible] = React.useState(false);
   const [config, setConfig] = React.useState<AnimConfig>(DEFAULT_CONFIG);
+  const [variant, setVariant] = React.useState<SliderVariant>('classic');
 
   const { width } = useWindowDimensions();
   // Only show the tuning panel when there's horizontal room beside the frame.
@@ -47,6 +49,8 @@ export default function App() {
             onClose={() => setSheetVisible(false)}
             onComplete={handleComplete}
             config={config}
+            variant={variant}
+            onVariantChange={setVariant}
           />
         </View>
         {showControls ? <Controls config={config} onChange={setConfig} /> : null}

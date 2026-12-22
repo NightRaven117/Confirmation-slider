@@ -11,11 +11,35 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, radius, type } from '../theme';
+import { SvgXml } from 'react-native-svg';
+import { colors, primeColors, radius, type } from '../theme';
+import { HugeIcon } from './icons';
+import { primeArrows } from '../icons/prime';
 import { AnimConfig, DEFAULT_CONFIG, makeEasing } from '../animConfig';
 
 const TRACK_HEIGHT = 48; // matches the 48px primary CTA (Proceed / Done)
-const THUMB = 48;
+
+export type SliderVariant = 'classic' | 'prime';
+
+// The two designs being compared. Behaviour is identical; only the look differs.
+//  - classic: Figma Rishabh's Playground 3228-51727 (green, 48px thumb, arrow → tick morph)
+//  - prime:   Figma 💎 MF Prime 29852:25517 (indigo, 64px thumb, ››› → tick cross-fade)
+const VARIANTS = {
+  classic: {
+    thumbWidth: 48,
+    track: colors.backgroundSlideTrack,
+    fill: colors.backgroundAccent,
+    thumb: colors.backgroundAccent,
+    label: { ...type.bodyBaseHeavy, color: colors.contentPrimary },
+  },
+  prime: {
+    thumbWidth: 64,
+    track: primeColors.backgroundAccentSubtle,
+    fill: primeColors.backgroundAccent,
+    thumb: primeColors.backgroundAccent,
+    label: { ...type.bodyLargeHeavy, color: primeColors.contentOnAccentSubtle },
+  },
+} as const;
 // Releasing anywhere past 80% of travel completes it — the user doesn't need
 // to reach the end (people tend to stop short of it; see "Healthy friction in
 // UX", Swiggy Design). While the finger is down the thumb goes wherever the
@@ -76,6 +100,28 @@ function morphAt(p: number) {
   return t * t * (3 - 2 * t);
 }
 
+/** Prime thumb icon: the ››› cross-fades into a tick over the morph window. */
+function PrimeIcon({ x, range }: { x: { value: number }; range: number }) {
+  const arrowsStyle = useAnimatedStyle(() => {
+    const m = morphAt(Math.abs(x.value) / range);
+    return { opacity: 1 - m, transform: [{ scale: 1 - 0.2 * m }] };
+  });
+  const tickStyle = useAnimatedStyle(() => {
+    const m = morphAt(Math.abs(x.value) / range);
+    return { opacity: m, transform: [{ scale: 0.8 + 0.2 * m }] };
+  });
+  return (
+    <View style={styles.icon}>
+      <Animated.View style={[StyleSheet.absoluteFill, arrowsStyle]}>
+        <SvgXml xml={primeArrows} width={ICON} height={ICON} />
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, tickStyle]}>
+        <HugeIcon name="tick" size={ICON} color={colors.contentOnColour} />
+      </Animated.View>
+    </View>
+  );
+}
+
 /** One round-capped stroke of the icon, following the slide position. */
 function Stroke({ index, x, range }: { index: number; x: { value: number }; range: number }) {
   const style = useAnimatedStyle(() => {
@@ -95,13 +141,17 @@ type Props = {
   label?: string;
   onComplete: () => void;
   config?: AnimConfig;
+  variant?: SliderVariant;
 };
 
 export default function SlideToConfirm({
   label = 'Slide to redeem',
   onComplete,
   config = DEFAULT_CONFIG,
+  variant = 'classic',
 }: Props) {
+  const v = VARIANTS[variant];
+  const THUMB = v.thumbWidth;
   const [trackWidth, setTrackWidth] = useState(0);
   const x = useSharedValue(0);
   const done = useSharedValue(0); // 0 → idle, 1 → completed
@@ -176,7 +226,7 @@ export default function SlideToConfirm({
     transform: [{ translateX: Math.abs(x.value) }],
   }));
 
-  // Green fill grows from the left, its right edge tucked under the thumb.
+  // Fill grows from the left, its right edge tucked under the thumb.
   const fillStyle = useAnimatedStyle(() => ({
     width: Math.abs(x.value) + THUMB,
   }));
@@ -187,27 +237,36 @@ export default function SlideToConfirm({
   }));
 
   return (
-    <View style={styles.track} onLayout={onLayout}>
+    <View style={[styles.track, { backgroundColor: v.track }]} onLayout={onLayout}>
       {/* Centered label — fades with slide position, never moves */}
       <Animated.View style={[styles.labelWrap, labelStyle]} pointerEvents="none">
-        <Text style={styles.label} numberOfLines={1}>
+        <Text style={[styles.label, v.label]} numberOfLines={1}>
           {label}
         </Text>
       </Animated.View>
 
-      {/* Green fill */}
-      <Animated.View style={[styles.fill, fillStyle]} pointerEvents="none" />
+      {/* Fill */}
+      <Animated.View
+        style={[styles.fill, { backgroundColor: v.fill }, fillStyle]}
+        pointerEvents="none"
+      />
 
       {/* Gesture surface spans the whole track; thumb is the visual handle */}
       <GestureDetector gesture={gesture}>
         <Animated.View style={StyleSheet.absoluteFill}>
-          <Animated.View style={[styles.thumb, thumbStyle]}>
+          <Animated.View
+            style={[styles.thumb, { width: THUMB, backgroundColor: v.thumb }, thumbStyle]}
+          >
             <View style={styles.iconLayer}>
-              <View style={styles.icon}>
-                {[0, 1, 2, 3].map((i) => (
-                  <Stroke key={i} index={i} x={x} range={range} />
-                ))}
-              </View>
+              {variant === 'prime' ? (
+                <PrimeIcon x={x} range={range} />
+              ) : (
+                <View style={styles.icon}>
+                  {[0, 1, 2, 3].map((i) => (
+                    <Stroke key={i} index={i} x={x} range={range} />
+                  ))}
+                </View>
+              )}
             </View>
           </Animated.View>
         </Animated.View>
@@ -220,7 +279,6 @@ const styles = StyleSheet.create({
   track: {
     height: TRACK_HEIGHT,
     borderRadius: radius.sm,
-    backgroundColor: colors.backgroundSlideTrack,
     justifyContent: 'center',
     overflow: 'hidden',
   },
@@ -229,7 +287,6 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: colors.backgroundAccent,
     borderRadius: radius.sm,
   },
   labelWrap: {
@@ -241,19 +298,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: {
-    ...type.bodyBaseHeavy,
-    color: colors.contentPrimary,
-    textAlign: 'center',
-  },
+  label: { textAlign: 'center' },
   thumb: {
     position: 'absolute',
     left: 0,
     top: 0,
-    width: THUMB,
-    height: THUMB,
+    height: TRACK_HEIGHT,
     borderRadius: radius.sm,
-    backgroundColor: colors.backgroundAccent,
   },
   icon: { width: ICON, height: ICON },
   stroke: {

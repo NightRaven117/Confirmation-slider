@@ -10,7 +10,7 @@ import { colors, radius, type, FRAME_HEIGHT } from '../theme';
 import { redeem } from '../data';
 import { HugeIcon } from './icons';
 import { Card, DataRow, Tag } from './ui';
-import SlideToConfirm from './SlideToConfirm';
+import SlideToConfirm, { SliderVariant } from './SlideToConfirm';
 import { AnimConfig } from '../animConfig';
 
 const SCREEN_H = FRAME_HEIGHT;
@@ -20,9 +20,18 @@ type Props = {
   onClose: () => void;
   onComplete: () => void;
   config?: AnimConfig;
+  variant: SliderVariant;
+  onVariantChange: (v: SliderVariant) => void;
 };
 
-export default function ConfirmSheet({ visible, onClose, onComplete, config }: Props) {
+export default function ConfirmSheet({
+  visible,
+  onClose,
+  onComplete,
+  config,
+  variant,
+  onVariantChange,
+}: Props) {
   const progress = useSharedValue(0); // 0 hidden → 1 shown
   const [mounted, setMounted] = React.useState(visible);
 
@@ -48,6 +57,23 @@ export default function ConfirmSheet({ visible, onClose, onComplete, config }: P
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, overlayStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        {/* Prototype-only: switch between the two slider designs to compare */}
+        <View style={styles.switcher}>
+          {(['classic', 'prime'] as const).map((key) => {
+            const on = variant === key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => onVariantChange(key)}
+                style={[styles.switchOption, on && styles.switchOptionOn]}
+              >
+                <Text style={[styles.switchText, on && styles.switchTextOn]}>
+                  {key === 'classic' ? 'A · Classic' : 'B · Prime'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </Animated.View>
 
       <Animated.View style={[styles.sheet, sheetStyle]}>
@@ -104,7 +130,12 @@ export default function ConfirmSheet({ visible, onClose, onComplete, config }: P
 
         {/* Slide button */}
         <View style={styles.slideArea}>
-          <SlideToConfirm onComplete={onComplete} config={config} />
+          <SlideToConfirm
+            key={variant}
+            onComplete={onComplete}
+            config={config}
+            variant={variant}
+          />
         </View>
 
         {/* Home indicator */}
@@ -118,6 +149,20 @@ export default function ConfirmSheet({ visible, onClose, onComplete, config }: P
 
 const styles = StyleSheet.create({
   overlay: { backgroundColor: colors.backgroundOverlay },
+  switcher: {
+    position: 'absolute',
+    top: 56,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    padding: 4,
+    gap: 4,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  switchOption: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16 },
+  switchOptionOn: { backgroundColor: colors.backgroundPrimary },
+  switchText: { ...type.bodySmallHeavy, color: colors.contentAlwaysLight },
+  switchTextOn: { color: colors.contentPrimary },
   sheet: {
     position: 'absolute',
     left: 0,
