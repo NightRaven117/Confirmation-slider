@@ -90,7 +90,7 @@ Layout from Figma file `khPIqiGeoBHuRGmg79oNvl`, node `29852:25517`. Figma draws
 | Thumb | **64** × 48, radius 8, `#04B488` | `backgroundAccent` |
 | Fill | `#04B488` (not in Figma; matches the thumb) | `backgroundAccent` |
 | Icon | 28 × 28, centred: three white gradient pixel chevrons (›››) | `pixelarticons:arrows-horizontal`, `assets/arrows-horizontal.svg` |
-| Label | 16 / 24, weight 500, `#00825C`, centred on the track | `bodyLargeHeavy`, `contentOnAccentSubtle` |
+| Label | Same as variant A: 14 / 20, weight 500, `#353839`, centred on the track | `bodyBaseHeavy`, `contentPrimary` |
 
 **How B differs from A**
 
@@ -101,13 +101,13 @@ Layout from Figma file `khPIqiGeoBHuRGmg79oNvl`, node `29852:25517`. Figma draws
 | Tick starts forming (70%) | 196px | 185px |
 | Release completes from (80%) | 224px | 211px |
 | Track | grey `#F0F0F2` | green tint `#E9FAF3` |
-| Label | 14px, `#353839` | 16px, `#00825C` |
 | Icon change | arrow bends into the tick | ››› cross-fades into the tick |
 
 **Icon change.** Pixel chevrons can't bend into a tick the way variant A's arrow does. Over the same 70% → 80% window (smoothstep), the ››› fades out and shrinks to 80%, while the white `tick-02` fades in, growing from 80% to 100%.
 
 **Not from Figma** (filled in for the prototype):
 - the green colours;
+- the label style, which matches variant A (Figma uses 16px `#4452D6`);
 - the drag fill;
 - the ››› → tick transition;
 - the label copy: "Slide to redeem", where Figma says "Slide to upgrade".

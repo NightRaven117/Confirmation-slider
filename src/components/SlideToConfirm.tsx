@@ -39,7 +39,7 @@ const VARIANTS = {
     track: colors.backgroundAccentSubtle,
     fill: colors.backgroundAccent,
     thumb: colors.backgroundAccent,
-    label: { ...type.bodyLargeHeavy, color: colors.contentOnAccentSubtle },
+    label: { ...type.bodyBaseHeavy, color: colors.contentPrimary }, // same as arrow
   },
 } as const;
 // Releasing anywhere past 80% of travel completes it — the user doesn't need

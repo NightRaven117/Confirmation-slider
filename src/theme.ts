@@ -14,7 +14,6 @@ export const colors = {
   contentPrimary: '#353839',
   contentSecondary: '#7F8283',
   contentAccent: '#04B488',
-  contentOnAccentSubtle: '#00825C',
   contentPositive: '#04B488',
   contentNegative: '#ED5533',
   contentOnColour: '#FFFFFF',
